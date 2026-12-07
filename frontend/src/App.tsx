@@ -1,0 +1,63 @@
+import { useState } from 'react'
+import './App.css'
+
+const filters = [
+  { value: 'all', label: 'すべて' },
+  { value: 'completed', label: '完了' },
+  { value: 'pending', label: '未完了' },
+] as const
+
+type TaskFilter = (typeof filters)[number]['value']
+type Task = {
+  id: number
+  title: string
+  completed: boolean
+}
+
+const sampleTasks: Task[] = [
+  { id: 1, title: 'タスク一覧の表示項目を決める', completed: true },
+  { id: 2, title: '一覧 API のレスポンスを確認する', completed: false },
+  { id: 3, title: '完了・未完了の条件を API に渡す', completed: false },
+]
+
+export function App() {
+  const [selectedStatus, setSelectedStatus] = useState<TaskFilter>('all')
+
+  return (
+    <main className="task-page">
+      <header className="task-header">
+        <h1>タスク管理</h1>
+        <p>サンプルのタスクを表示しています。</p>
+      </header>
+
+      <section className="task-panel" aria-labelledby="task-list-title">
+        <div className="task-panel-header">
+          <h2 id="task-list-title">タスク一覧</h2>
+          <div className="task-filters" role="group" aria-label="絞り込み条件">
+            {filters.map((filter) => (
+              <button
+                key={filter.value}
+                type="button"
+                aria-pressed={selectedStatus === filter.value}
+                onClick={() => setSelectedStatus(filter.value)}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <ul className="task-list">
+          {sampleTasks.map((task) => (
+            <li key={task.id}>
+              <span>{task.title}</span>
+              <span className="task-status" data-completed={task.completed}>
+                {task.completed ? '完了' : '未完了'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  )
+}
