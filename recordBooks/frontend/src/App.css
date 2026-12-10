@@ -1,0 +1,82 @@
+:root {
+    font-family: system-ui, sans-serif;
+    color: #253229;
+    background: #f6f7f2;
+}
+
+body {
+    margin: 0;
+}
+
+.library {
+    max-width: 42rem;
+    margin: 3rem auto;
+    padding: 0 1rem;
+}
+
+.book-form,
+.book-list li {
+    padding: 1rem;
+    border: 1px solid #cdd6cf;
+    border-radius: 0.5rem;
+    background: #fff;
+}
+
+.book-form label {
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.book-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.book-form input {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+input,
+button {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #879c8e;
+    border-radius: 0.25rem;
+    font: inherit;
+}
+
+button {
+    color: inherit;
+    background: #e7efe6;
+}
+
+button[type="submit"] {
+    color: #fff;
+    background: #365d44;
+}
+
+button:disabled {
+    opacity: 0.65;
+}
+
+.book-list {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.book-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    overflow-wrap: anywhere;
+}
+
+[role="alert"] {
+    color: #a12727;
+}
