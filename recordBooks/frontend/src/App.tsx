@@ -1,4 +1,4 @@
-import { Books } from "./Books";
+import { Books } from "./features/books/components/Books";
 
 export function App() {
     return (

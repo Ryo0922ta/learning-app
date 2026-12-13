@@ -6,13 +6,14 @@
 
 - 担当段階：未確認
 - 技術フェーズ：未確認
-- 承認済みの担当：学習者が Repository の登録・1件取得と空タイトルのテストに取り組んだ。承認を受けて、Codex が `insert()` と `select()` のプレースホルダー化、例外のアサーション追加、バックエンドのファイル整理、DB 初期化とクローズのケース単位への変更を担当した。
-- 実装状況：Hono の `GET /books` で一覧を返す。Repository の `insert()` と `select()` は SQL の値をバインドし、該当する本がなければ `select()` は `undefined` を返す。バックエンドのルート、Repository、スキーマ、型を役割別に配置し、SQLite に接続するテストを `recordBooks/backend/tests/integration/books.repository.test.ts` に移動した。 学習者は `insert(title: string): number` を実装し、SQLite に採番を任せ、`run().lastInsertRowid` を数値として返すようにした。
+- 承認済みの担当：学習者が Repository の登録・1件取得と空タイトルのテストに取り組んだ。承認を受けて、Codex が `insert()` と `select()` のプレースホルダー化、例外のアサーション追加、バックエンドのファイル整理、DB 初期化とクローズのケース単位への変更を担当した。学習者が登録ルートを実装し、承認を受けて Codex が Zod への移行と登録用 DTO の追加を担当した。今回のフロントエンドでは、Codex が登録フォーム、ディレクトリ整理、Playwright の初期表示サンプルを担当し、学習者が登録と再読み込みを確認する E2E テストを担当する。
+- 実装状況：Hono の `GET /books` で一覧を返す。Repository の `insert()` と `select()` は SQL の値をバインドし、該当する本がなければ `select()` は `undefined` を返す。バックエンドのルート、Repository、スキーマ、型を役割別に配置し、SQLite に接続するテストを `recordBooks/backend/tests/integration/books.repository.test.ts` に移動した。 学習者は `insert(title: string): number` を実装し、SQLite に採番を任せ、`run().lastInsertRowid` を数値として返すようにした。`POST /books` では `CreateBookRequest` を `interface` で定義し、Zod の検証済みデータを `c.req.valid("json")` で取り出して登録する。React の登録フォームを `POST /books` につなぎ、成功時は一覧へ追加し、入力エラー時は理由を表示して入力を残す。フロントは `src/features/books/` の `components/`、`hooks/`、`api/`、`types/` に分け、一覧取得と登録の状態管理を `useBooks.ts` に置いた。
 - テスト観点・動作確認：空文字の登録が SQLite の `CHECK` 制約違反となり、登録済みの3件が変わらず、ID 4 が存在しないことを確認した。ファイル整理後の Vitest は1件成功し、バックエンドの型チェックも成功した。移動後に CLI でテストを検出し、VS Code の実行ボタン表示は未確認。 これらは引数変更前の結果。引数変更後はタイトルを直接渡し、Vitest のメモリ上の SQLite で空文字・半角スペース・全角スペースの拒否を確認した。学習者が正常系を実装し、`読書ノート` の登録で例外が発生せず件数が1件増えることを確認した。DB をケース単位に分離した後、正常系に採番 ID が 4 であることと、その ID で登録した本を取得できることの検証を追加した。採番 ID を返す実装で Vitest を再実行し、正常系1件・異常系3件の計4件が成功した。
 - 学んだこと：プレースホルダーで SQL と値を分ける。Repository から伝わる同期例外は Vitest の `toThrow()` で検証でき、例外の種類と登録後のDBの状態をそれぞれ確認できる。`String(row.title)` は実行時に値を文字列へ変換する関数呼び出しで、`title: string` は引数の型指定。SQLite の `run()` に渡すタイトルにはプリミティブ型の `string` を使う。SQLite の `trim(title)` は既定で文字列の両端から半角スペースを取り除く。`trim(title, ' ' || char(12288))` は半角スペースと全角スペース（U+3000）を両端から取り除き、両者が混ざった空白だけのタイトルも `CHECK` で拒否できる。既存のテーブルは `CREATE TABLE IF NOT EXISTS` では更新されない。Java版との比較は未確認。
 - テスト用DBをメモリにした理由：以前は既存の `books_test.sqlite` を開くため、前回の実行や手作業で追加したデータが残った。`CREATE TABLE IF NOT EXISTS` では既存テーブルの制約が更新されず、実際に旧制約で登録された全角スペース1文字の行があった。メモリ DB は当初テストファイル内で共有していた。現在は外側の `describe` 内の `beforeEach` でケースごとに `new DatabaseSync(":memory:")` で空のDBを作り、スキーマと初期データ3件を用意する。空文字・半角スペース・全角スペースが拒否され、登録件数が変わらないことを確認する。`afterEach` で接続を閉じるため、正常系の登録結果が異常系に持ち越されず、`test.each()` の各ケースも同じ初期データと制約で検証できる。
-- 課題の達成状況：新しい `CHECK` 制約で空文字・半角スペース・全角スペースの拒否を確認済み。承認を受け、`recordBooks/backend/data/books_test.sqlite` は ID 11・12 を除いて移行し、ID 1〜3 と採番履歴（12）を保持した。登録 API と登録フォームは未実装。
-- 次回の作業：Repository が返す採番済み ID を使い、タイトルだけで `POST /books` を実装する。正常時は採番済みの本を `201` で返し、空文字と空白のみは `400` で拒否する。学習者が登録ハンドラー、採番に必要な Repository の変更、API テストに取り組み、Codex がヒントとレビューを担当する。
+- 課題の達成状況：新しい `CHECK` 制約で空文字・半角スペース・全角スペースの拒否を確認済み。承認を受け、`recordBooks/backend/data/books_test.sqlite` は ID 11・12 を除いて移行し、ID 1〜3 と採番履歴（12）を保持した。タイトルのみの登録 API は実装済み。型チェックと既存の Vitest 4件は成功。メモリ DB で正常時の `201`、不正な入力や壊れた JSON の `400`、予期しない DB エラーの `500` を確認した。登録フォームは実装済み。Chromium で登録時の `201`、再読み込み後の表示、空文字・半角スペース・全角スペースに対する `400` とエラー表示を確認した。構成整理後のフロントのビルド、バックエンドの Vitest 4件、Playwright の初期表示サンプル1件が成功した。API 専用の Vitest テストと登録操作の E2E テストは未作成。
+- E2E テストの方針：Playwright のテストは `tests/e2e/<機能名>/` に置き、機能名の `test.describe()` の下で正常系と異常系を分け、個々の `test()` は確認する振る舞いを名前にする。
+- 次回の作業：学習者が `recordBooks/frontend/tests/e2e/books/books.spec.ts` の「本の登録」→「正常系」に、「読書ノート」を送信すると `POST /books` が `201` を返し、再読み込み後も一覧に表示されるテストを追加する。Codex はヒントとレビューを担当する。
 
 ### SQLite のステートメント実行の使い分け
 
@@ -24,6 +25,21 @@
 | 結果の行をまとめて取得 | `.all()` | `SELECT` で本の一覧を取得する |
 
 更新・削除の例は設計書に沿った今後の実装例。
+
+### 登録 API の処理の流れ
+
+```mermaid
+flowchart TD
+    Request["POST /books に JSON を送信"] --> Validator["zValidator が createBookSchema で入力を検証"]
+    DTO["CreateBookRequest の interface"] -. "型チェックでスキーマの出力を確認" .-> Validator
+    Validator --> Valid{"title が文字列で空白だけではない？"}
+    Valid -- "いいえ" --> Rejected["400 とエラー理由を返す"]
+    Valid -- "はい" --> Handler["c.req.valid('json') で検証済みの title を取得"]
+    Handler --> Repository["repository.insert(title) で SQLite に登録"]
+    Repository --> Id["lastInsertRowid から採番された ID を取得"]
+    Id --> Created["201 と id・title を返す"]
+```
+
 
 ## タスク一覧の絞り込み（TypeScript）
 
