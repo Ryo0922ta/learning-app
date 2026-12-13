@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "読書記録のテスト（詳細表示）",
+      "type": "process",
+      "command": "npm",
+      "args": ["test", "--", "--reporter=verbose"],
+      "options": {
+        "cwd": "${workspaceFolder}/recordBooks/backend"
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    }
+  ]
+}
