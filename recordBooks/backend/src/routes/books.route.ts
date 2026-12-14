@@ -2,11 +2,30 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import type { BooksRepository } from "../repositories/books.repository.ts";
 import { createBookSchema } from "../schemas/requests/createBooks.schema.ts";
+import { request } from "http";
+import { checkBookIdSchema } from "../schemas/requests/checkBookId.schema.ts";
 
 export function createBooksRoute(repository: BooksRepository): Hono {
     const route = new Hono();
 
-    route.get("/books", (c) => c.json(repository.list()));
+    route.get("/books", (c) => c.json(repository.list(), 200));
+
+    route.get(
+        "/books/:id",
+        zValidator("param", checkBookIdSchema, (result, c) => {
+            if (!result.success) {
+                return c.json({ message: "本のIDは正の整数を指定してください" }, 400);
+            }
+        }),
+        (c) => {
+            const { id } = c.req.valid("param");
+            const result = repository.select(id);
+            if (result === undefined) {
+                return c.json({ message: "未登録のIDです。" }, 404);
+            }
+            return c.json(result, 200);
+        },
+    );
 
     route.post(
         "/books",

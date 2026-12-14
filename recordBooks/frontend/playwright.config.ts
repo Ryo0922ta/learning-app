@@ -4,6 +4,7 @@ const frontendUrl = "http://127.0.0.1:5174";
 
 export default defineConfig({
     testDir: "./tests/e2e",
+    globalSetup: "./tests/setup.ts",
     outputDir: "./node_modules/.cache/playwright",
     use: {
         baseURL: frontendUrl,

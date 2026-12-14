@@ -6,3 +6,7 @@ export interface Book {
 export interface CreateBookRequest {
     title: string;
 }
+
+export interface CheckBookId {
+    id: number;
+}
