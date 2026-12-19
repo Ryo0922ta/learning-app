@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Book } from "../types/books.type.ts";
+import { number } from "zod/v3";
 
 export class BooksRepository {
     private readonly db: DatabaseSync;
@@ -46,5 +47,13 @@ export class BooksRepository {
         const result = insert.run(title);
         //insertの結果
         return Number(result.lastInsertRowid);
+    }
+
+    update(id: number, title: string): any {
+        const update = this.db.prepare(
+            "UPDATE books SET title = ?  WHERE id = ? RETURNING id,title",
+        );
+        const result = update.get(title, id); //RETRUNING だと get
+        return result;
     }
 }

@@ -1,12 +1,21 @@
+.book-part-position {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 10px;
+}
+
 .book-form,
-.book-list li {
+.book-list li,
+.book-detail {
     padding: 1rem;
     border: 1px solid #cdd6cf;
     border-radius: 0.5rem;
     background: #fff;
+    width: 40%;
 }
 
-.book-form label {
+.book-form label,
+.book-edit-form label {
     display: block;
     margin-bottom: 0.5rem;
 }
@@ -18,12 +27,14 @@
     gap: 0.5rem;
 }
 
-.book-form input {
+.book-form input,
+.book-edit-form input {
     flex: 1 1 12rem;
     min-width: 0;
 }
 
-.book-form button[type="submit"] {
+.book-form button[type="submit"],
+.book-edit-form button[type="submit"] {
     color: #fff;
     background: #365d44;
 }
@@ -32,6 +43,7 @@
     display: grid;
     gap: 0.5rem;
     padding: 0;
+    margin: 0;
     list-style: none;
 }
 
@@ -42,9 +54,31 @@
     justify-content: space-between;
     gap: 0.5rem;
     overflow-wrap: anywhere;
+    width: auto;
 }
 
 .book-form [role="alert"],
-.books-list-section [role="alert"] {
+.books-list-section [role="alert"],
+.book-detail [role="alert"] {
     color: #a12727;
+}
+
+.books-list-section{
+    width: 60%;
+    margin-right: 1rem;
+}
+
+.book-title-button {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
+.book-detail h2 {
+    margin: 0;
+    font-size: 1.125rem;
+}
+
+.book-edit-form {
+    margin-top: 1rem;
 }

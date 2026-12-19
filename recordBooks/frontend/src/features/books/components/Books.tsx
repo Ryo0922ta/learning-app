@@ -1,4 +1,6 @@
+import { useBookDetail } from "../hooks/useBookDetail";
 import { useBooks } from "../hooks/useBooks";
+import { BookDetail } from "./BookDetail";
 import { BookForm } from "./BookForm";
 import { BookList } from "./BookList";
 import "./Books.css";
@@ -13,7 +15,11 @@ export function Books() {
         saving,
         saveError,
         handleSubmit,
+        replaceBook,
     } = useBooks();
+    const { detail, showBook, closeBook, startEdit, changeTitle, cancelEdit, saveEdit } =
+        useBookDetail(replaceBook);
+    const savingEdit = detail.status === "editing" && detail.saving;
 
     return (
         <>
@@ -25,7 +31,23 @@ export function Books() {
                 submitDisabled={loading || saving}
                 error={saveError}
             />
-            <BookList books={books} loading={loading} error={error} />
+            <div className="book-part-position">
+            <BookList
+                books={books}
+                loading={loading}
+                error={error}
+                onSelectBook={showBook}
+                selectionDisabled={savingEdit}
+            />
+            <BookDetail
+                detail={detail}
+                onClose={closeBook}
+                onStartEdit={startEdit}
+                onTitleChange={changeTitle}
+                onCancelEdit={cancelEdit}
+                onSaveEdit={saveEdit}
+            />
+            </div>
         </>
     );
 }

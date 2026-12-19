@@ -1,5 +1,7 @@
 # 学習の進捗
 
+[各テーマの学びを見る](progressIndex.md)
+
 - 直近の記録：読書記録（TypeScript）
 
 ## 読書記録（TypeScript）
@@ -9,42 +11,22 @@
 - 承認済みの担当：学習者が Repository の登録・1件取得と空タイトルのテストに取り組んだ。承認を受けて、Codex が `insert()` と `select()` のプレースホルダー化、例外のアサーション追加、バックエンドのファイル整理、DB 初期化とクローズのケース単位への変更を担当した。学習者が登録ルートを実装し、承認を受けて Codex が Zod への移行と登録用 DTO の追加を担当した。今回のフロントエンドでは、Codex が登録フォーム、ディレクトリ整理、Playwright の初期表示サンプルを担当し、学習者が登録と再読み込みを確認する E2E テストを担当する。
 - 実装状況：Hono の `GET /books` で一覧を返す。Repository の `insert()` と `select()` は SQL の値をバインドし、該当する本がなければ `select()` は `undefined` を返す。バックエンドのルート、Repository、スキーマ、型を役割別に配置し、SQLite に接続するテストを `recordBooks/backend/tests/integration/books.repository.test.ts` に移動した。 学習者は `insert(title: string): number` を実装し、SQLite に採番を任せ、`run().lastInsertRowid` を数値として返すようにした。`POST /books` では `CreateBookRequest` を `interface` で定義し、Zod の検証済みデータを `c.req.valid("json")` で取り出して登録する。React の登録フォームを `POST /books` につなぎ、成功時は一覧へ追加し、入力エラー時は理由を表示して入力を残す。フロントは `src/features/books/` の `components/`、`hooks/`、`api/`、`types/` に分け、一覧取得と登録の状態管理を `useBooks.ts` に置いた。
 - テスト観点・動作確認：空文字の登録が SQLite の `CHECK` 制約違反となり、登録済みの3件が変わらず、ID 4 が存在しないことを確認した。ファイル整理後の Vitest は1件成功し、バックエンドの型チェックも成功した。移動後に CLI でテストを検出し、VS Code の実行ボタン表示は未確認。 これらは引数変更前の結果。引数変更後はタイトルを直接渡し、Vitest のメモリ上の SQLite で空文字・半角スペース・全角スペースの拒否を確認した。学習者が正常系を実装し、`読書ノート` の登録で例外が発生せず件数が1件増えることを確認した。DB をケース単位に分離した後、正常系に採番 ID が 4 であることと、その ID で登録した本を取得できることの検証を追加した。採番 ID を返す実装で Vitest を再実行し、正常系1件・異常系3件の計4件が成功した。
-- 学んだこと：プレースホルダーで SQL と値を分ける。Repository から伝わる同期例外は Vitest の `toThrow()` で検証でき、例外の種類と登録後のDBの状態をそれぞれ確認できる。`String(row.title)` は実行時に値を文字列へ変換する関数呼び出しで、`title: string` は引数の型指定。SQLite の `run()` に渡すタイトルにはプリミティブ型の `string` を使う。SQLite の `trim(title)` は既定で文字列の両端から半角スペースを取り除く。`trim(title, ' ' || char(12288))` は半角スペースと全角スペース（U+3000）を両端から取り除き、両者が混ざった空白だけのタイトルも `CHECK` で拒否できる。既存のテーブルは `CREATE TABLE IF NOT EXISTS` では更新されない。Java版との比較は未確認。
-- テスト用DBをメモリにした理由：以前は既存の `books_test.sqlite` を開くため、前回の実行や手作業で追加したデータが残った。`CREATE TABLE IF NOT EXISTS` では既存テーブルの制約が更新されず、実際に旧制約で登録された全角スペース1文字の行があった。メモリ DB は当初テストファイル内で共有していた。現在は外側の `describe` 内の `beforeEach` でケースごとに `new DatabaseSync(":memory:")` で空のDBを作り、スキーマと初期データ3件を用意する。空文字・半角スペース・全角スペースが拒否され、登録件数が変わらないことを確認する。`afterEach` で接続を閉じるため、正常系の登録結果が異常系に持ち越されず、`test.each()` の各ケースも同じ初期データと制約で検証できる。
-- 課題の達成状況：新しい `CHECK` 制約で空文字・半角スペース・全角スペースの拒否を確認済み。承認を受け、`recordBooks/backend/data/books_test.sqlite` は ID 11・12 を除いて移行し、ID 1〜3 と採番履歴（12）を保持した。タイトルのみの登録 API は実装済み。型チェックと既存の Vitest 4件は成功。メモリ DB で正常時の `201`、不正な入力や壊れた JSON の `400`、予期しない DB エラーの `500` を確認した。登録フォームは実装済み。Chromium で登録時の `201`、再読み込み後の表示、空文字・半角スペース・全角スペースに対する `400` とエラー表示を確認した。構成整理後のフロントのビルド、バックエンドの Vitest 4件、Playwright の初期表示サンプル1件が成功した。登録 API の契約と登録操作のシステム E2E はテスト実装済み。詳細取得・編集・削除は未着手。
-- E2E テストの方針：Playwright のテストは `tests/e2e/<機能名>/` に置き、機能名の `test.describe()` の下で正常系と異常系を分け、個々の `test()` は確認する振る舞いを名前にする。画面テストでは必要に応じて API 応答をモックし、主要なシステム E2E では実際の内部 API と専用 DB を使う。
-- E2E の要素指定で学んだこと：`locator()` は CSS セレクター、`getByRole()` はアクセシビリティ上の役割で要素を探す。`<ul>` は `list`、その中の `<li>` は `listitem`。`aria-label` は名前を付ける属性で、`<section aria-label="本の一覧">` は名前付きの `region` として取得できる。本の件数は一覧の枠 `<ul>` の中にある `li` を `locator(".book-list li")` または `getByRole("listitem")` で数える。
-- E2E の初期データ：Playwright が専用のメモリ DB でバックエンドを起動し、`globalSetup` が実行開始時に `test book1`〜`test book3` を登録する。
+- 課題の達成状況：新しい `CHECK` 制約で空文字・半角スペース・全角スペースの拒否を確認済み。承認を受け、`recordBooks/backend/data/books_test.sqlite` は ID 11・12 を除いて移行し、ID 1〜3 と採番履歴（12）を保持した。タイトルのみの登録 API は実装済み。型チェックと既存の Vitest 4件は成功。メモリ DB で正常時の `201`、不正な入力や壊れた JSON の `400`、予期しない DB エラーの `500` を確認した。登録フォームは実装済み。Chromium で登録時の `201`、再読み込み後の表示、空文字・半角スペース・全角スペースに対する `400` とエラー表示を確認した。構成整理後のフロントのビルド、バックエンドの Vitest 4件、Playwright の初期表示サンプル1件が成功した。登録 API の契約と登録操作のシステム E2E はテスト実装済み。詳細取得 API は実装と自動テストの確認が完了。タイトルのみの詳細画面は確認済み。タイトル編集 API は4条件の動作確認済みで、テスト4件は作成済み。合格条件すべての自動検証は確認中。編集画面と削除は未着手。
 - テスト再編：承認を受け、Codex が入力ルールをスキーマ単体テスト、HTTP の契約を API 結合テスト、採番・読み書き・`CHECK` 制約を Repository 結合テストに分けた。Playwright はフォームの表示・保存エラー時の入力保持を画面テスト、実際に保存した本が再読み込み後も残ることをシステム E2E とした。Service 層がある機能では、業務ルールの単体テストで Repository をモックし、Service 結合テストで実際の DB への反映を確認する。
 - 再編後の確認：バックエンドの型チェック、Vitest 12件、Playwright 3件が成功。Playwright は通常のポートが使用中だったため別ポートと専用メモリ DB で実行し、初期データ3冊から登録後に4冊になり、再読み込み後も追加した「読書ノート」が表示されることを確認した。
 - テスト仕様書：TypeScript Docs の読書記録で、機能テスト仕様を案内ページにし、バックエンド仕様とフロントエンド仕様を分けた。元のケース ID 19件を引き継ぎ、現行のタイトルのみの一覧・登録と今後の完成時仕様を区別した。フロントエンド仕様の中で画面テストとシステム E2E を分けた。
-- 次回の作業候補：設計書の実装順に沿って、`GET /books/:id` で本の詳細を取得する。詳細取得は未着手。
-
-### SQLite のステートメント実行の使い分け
-
-| 欲しい結果 | 使い方 | 読書記録での具体例 |
-|---|---|---|
-| INSERT で採番した ID | `.run().lastInsertRowid` | 本を登録し、その INSERT が採番した ID を受け取る |
-| UPDATE・DELETE の変更件数 | `.run().changes` | 削除で1件なら `204`、0件なら `404` を返す |
-| 結果の行を1件 | `.get()` | `SELECT` で本を1冊取得する。更新では `UPDATE ... RETURNING id, title` で更新後の本を受け取り、該当行がなければ `undefined` をもとに `404` を返す |
-| 結果の行をまとめて取得 | `.all()` | `SELECT` で本の一覧を取得する |
-
-更新・削除の例は設計書に沿った今後の実装例。
-
-### 登録 API の処理の流れ
-
-```mermaid
-flowchart TD
-    Request["POST /books に JSON を送信"] --> Validator["zValidator が createBookSchema で入力を検証"]
-    DTO["CreateBookRequest の interface"] -. "型チェックでスキーマの出力を確認" .-> Validator
-    Validator --> Valid{"title が文字列で空白だけではない？"}
-    Valid -- "いいえ" --> Rejected["400 とエラー理由を返す"]
-    Valid -- "はい" --> Handler["c.req.valid('json') で検証済みの title を取得"]
-    Handler --> Repository["repository.insert(title) で SQLite に登録"]
-    Repository --> Id["lastInsertRowid から採番された ID を取得"]
-    Id --> Created["201 と id・title を返す"]
-```
-
+- 詳細取得 API：学習者が `GET /books/:id` と API テスト3ケースを実装した。ケースごとに初期データを入れたメモリ DB を用意し、登録済みの ID 1 なら `200` と本の情報、負の ID なら `400` と入力エラー、形式が正しくても未登録の ID 999 なら `404` と理由を返すことを確認した。バックエンドの型チェックと Vitest 全17件が成功した。
+- 両言語の比較：Java版との比較は未確認。
+- 詳細画面の確認：React の一覧で本を選ぶと `GET /books/:id` を呼び、詳細欄に取得したタイトルを表示する。Playwright の画面テストで、API 応答をモックして詳細を開閉できること、閉じても一覧が残ること、`404` では詳細欄にエラーが表示されることを確認した。この時点で Playwright 全5件、Vitest 全17件、フロントエンドとバックエンドの型チェックが通過した。
+- タイトル編集 API：学習者が Repository の `update()` に `UPDATE ... RETURNING id, title` と `get(title, id)` を使い、Hono の `PATCH /books/:id` で更新した本を返す処理を実装した。12月19日のメモリ DB で、登録済み ID 1 の更新は `200` と更新後の本、空白のみのタイトルは `400` とタイトルのエラー理由、不正 ID -1 は `400` と ID のエラー理由、未登録 ID 999 は `404` と未登録のメッセージを返すことを確認済み。正常時は新しいタイトルが DB に保存され、異常時は元のタイトルが保持されることも確認した。
+- 更新 API のテスト：学習者が正常系1件・異常系3件を作成し、テスト完了を報告した。その後、正常系に送信タイトル `recordedTitle` と更新レスポンスのタイトルとの一致を確認するアサーション `expect(await updated.title).toEqual(recordedTitle)` を追加した。更新前のタイトルとの不一致も確認している。以前あった更新レスポンス本文と Repository の取得結果との比較は送信値との比較に置き換わっているため、正常時の DB 保存結果を確認する検証が残る。異常系の空白タイトルでは、元の本 `{ id: 1, title: "test book1" }` と Repository の取得結果の一致を確認するアサーションを追加済み。承認を得て Codex が空白タイトルの test() を閉じる `});` を追加し、その時点の Node.js の構文チェックが通過した。最新の Vitest 実行は未確認。
+- 異常系テストの範囲：学習者と合意し、空白のみのタイトルでは登録済み ID に対する更新が拒否され、元のタイトルが「test book1」のまま残ることを確認する。不正な ID はミドルウェアによる 400 と理由、未登録の ID は 404 と理由を確認する。現行の UPDATE は ID に一致する行だけを変更する SQL で、該当行がない場合に INSERT を行う処理はない。実装・仕様・起こり得る不具合に応じて DB の状態を観測するケースを選び、不正 ID と未登録 ID のケースで同じ保存値の検証は重ねない。
+- 期待値の比較の学び：`expect("").to.not.equal(repository.select(recordedId)?.title)` は空文字との不一致を確認するため、別のタイトルへの変更、半角スペースのみへの変更、対象の本がなく `undefined` になる場合でも通る。元のタイトルを保持する仕様は `expect(repository.select(recordedId)?.title).toBe("test book1")` または元の本全体との `toEqual` で確認できる。期待値は正しい保存結果を具体的に指定し、実測値を `expect()` に入れる。
+- テスト観点とアサーションの対応：`expect(updated).toEqual(repository.select(recordedId))` は API の結果と DB の結果の一致を保証する。送信した「更新 books」に対し、バグで両方が「ABC」になっていても通るため、送信したタイトルが正しく保存されるという観点を保証するには期待値として送信タイトルを指定することが必要。学習者は toEqual の選択が問題なのではなく、テスト観点と検証内容が一致していなかった点を理解した。toEqual はオブジェクトの各プロパティの値まで比較でき、API 本文全体を `{ id: recordedId, title: recordedTitle }` と比較する用途にも適する。文字列単体の比較には toBe も使える。
+- 今回の学び：`await beforeTitleResponse.json()` と `repository.select(1)` はそれぞれ別のオブジェクトを作る。Vitest の `toBe` は `Object.is` で比較するため、オブジェクトでは同一参照を確認する。JSON 本文の `id` や `title` を比較する場合は `toEqual`、HTTP ステータスのような数値を比較する場合は `toBe` を使う。
+- SQL と実行結果の学び：`run()` は変更件数や最終登録 ID などの実行情報を返し、`get()` は結果の最初の行（該当なしは `undefined`）、`all()` は結果行の配列（該当なしは `[]`）を返す。SQL の操作と結果の受け取り方は別の概念で、UPDATE・DELETE に RETURNING を付けると行を取得できる。DELETE RETURNING は削除前の行を返す。複数行の UPDATE・DELETE に get() を使っても、SQL の条件に合う全対象行が処理されることをメモリ DB で確認した。
+- DB 製品の比較：SQLite と PostgreSQL は UPDATE RETURNING に対応し、単一の SQL で更新結果を取得できる。MySQL の UPDATE は RETURNING に対応していないため、UPDATE と SELECT を同じトランザクションで実行して結果を取得する方法を確認した。MySQL・PostgreSQL の説明は公式仕様に基づく。両製品での実行は未確認。
+- 次回の作業：正常系では送信したタイトルとの一致に加え、`repository.select(recordedId)` と更新レスポンスまたは期待する本を比較し、DB への反映を確認する。異常系の元の本との一致を含め、更新 API の4件と既存の Vitest を再実行する。API の合格後に、詳細画面から編集し、保存結果を詳細と一覧に反映する画面に進む。
 
 ## タスク一覧の絞り込み（TypeScript）
 
@@ -54,7 +36,5 @@ flowchart TD
 - 実装状況：全件取得に `GET /tasks?status=all` を採用。`completed` は完了、`pending` は未完了を取得する。画面では `selectedStatus` から `URLSearchParams` でクエリを作り、取得した配列を表示する。各タスク行にはタスクIDから作る `data-testid` があり、たとえば `getByTestId("task-row-1")` で ID 1 の行を特定できる。
 - テスト観点・動作確認：2026-12-10 に Vitest 5件が通過し、検証順の変更後に Playwright 2件の通過を再確認した。フロントの型チェックは 2026-12-09 に通過。API テストは成功時のステータスと JSON 全体、異常時の `400` とエラーメッセージを確認する。画面テストでは「未完了」で `GET /tasks?status=pending` の `200` と対象2件の表示を確認する。「画面-01」は初期表示 → 完了 → すべての各段階について、`status=all` → `status=completed` → `status=all` の `GET /tasks` と `200`、選択中のボタンの `aria-pressed`、タスク名と件数（3件 → 1件 → 3件）を確認する。
 - 課題の達成状況：API と画面の絞り込みは合格。「画面-01」の合格条件をすべて確認した。
-- 学んだこと：`selectedStatus` から URL を組み立て、`await` で受け取った配列を `setTasks` に渡す。`{ status }` は `{ status: status }` の省略形。API テストでは `satisfies Task[]` で期待値の型を確認し、`toEqual` で実際の JSON を検証する。Playwright ではボタンを役割と名前で探し、特定のタスク行はテスト ID で探せる。
-- 今回学んだこと：`waitForResponse` はページ遷移やクリックの前に呼び出す。Playwright はレスポンスが届くたびに判定関数を呼び、一致したレスポンスは返された Promise を `await` して受け取る。`aria-pressed` はボタンの選択状態を表し、この画面ではスクリーンリーダーへの伝達と CSS の強調表示に使う。HTTP `200` は API の成功を示す。選択状態とレスポンスを確認する順番は、実際にそれらが起きた順番の検証にはならない。
 - 課題資料との差：Docs リポジトリの `sample-task-management/task-list-filtering.md` の API と画面の合格条件にはクエリなしの `GET /tasks` が残っている。今回は採用した `status=all` の仕様で判定した。`sample-task-management/task-list-filtering-test-spec.md` の `peding` は誤記。`pending` は `200`、`peding` は `400` と確認した。
 - 次回の作業：この課題の残作業は完了。次の課題は未選択。

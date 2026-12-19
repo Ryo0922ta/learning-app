@@ -55,5 +55,11 @@ export function useBooks() {
         }
     }
 
-    return { books, loading, error, title, setTitle, saving, saveError, handleSubmit };
+    function replaceBook(book: Book) {
+        setBooks((currentBooks) =>
+            currentBooks.map((current) => current.id === book.id ? book : current),
+        );
+    }
+
+    return { books, loading, error, title, setTitle, saving, saveError, handleSubmit, replaceBook };
 }
