@@ -15,7 +15,10 @@ export function createBooksRoute(repository: BooksRepository): Hono {
         "/books/:id",
         zValidator("param", checkBookIdSchema, (result, c) => {
             if (!result.success) {
-                return c.json({ message: "本のIDは正の整数を指定してください" }, 400);
+                return c.json(
+                    { message: "本のIDは正の整数を指定してください" },
+                    400,
+                );
             }
         }),
         (c) => {
@@ -60,7 +63,10 @@ export function createBooksRoute(repository: BooksRepository): Hono {
         zValidator("json", createBookSchema, (result, c) => {
             if (!result.success) {
                 return c.json(
-                    { message: "タイトルが空白のみ、文字列以外は登録できません"},
+                    {
+                        message:
+                            "タイトルが空白のみ、文字列以外は登録できません",
+                    },
                     400,
                 );
             }
@@ -68,11 +74,31 @@ export function createBooksRoute(repository: BooksRepository): Hono {
         (c) => {
             const { id } = c.req.valid("param");
             const { title } = c.req.valid("json");
-            const result = repository.update(id,title);
+            const result = repository.update(id, title);
             if (result === undefined) {
                 return c.json({ message: "未登録のIDです。" }, 404);
             }
             return c.json(result, 200);
+        },
+    );
+
+    route.delete(
+        "/books/:id",
+        zValidator("param", checkBookIdSchema, (result, c) => {
+            if (!result.success) {
+                return c.json(
+                    { message: "本のIDは正の整数を指定してください" },
+                    400,
+                );
+            }
+        }),
+        (c) => {
+            const { id } = c.req.valid("param");
+            const result = repository.delete(id);
+            if (result === undefined) {
+                return c.json({ message: "未登録のIDです。" }, 404);
+            }
+            return c.body(null,204);
         },
     );
 

@@ -61,5 +61,9 @@ export function useBooks() {
         );
     }
 
-    return { books, loading, error, title, setTitle, saving, saveError, handleSubmit, replaceBook };
+    function removeBook(id: number) {
+        setBooks((currentBooks) => currentBooks.filter((book) => book.id !== id));
+    }
+
+    return { books, loading, error, title, setTitle, saving, saveError, handleSubmit, replaceBook, removeBook };
 }

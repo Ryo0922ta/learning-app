@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchBook, updateBook } from "../api/books.api";
+import { deleteBook, fetchBook, updateBook } from "../api/books.api";
 import type { Book } from "../types/books.type";
 
 const loadingDelayMs = 10_000;
@@ -9,17 +9,21 @@ export type BookDetailState =
     | { status: "loading"; book: Book; showLoading: boolean }
     | { status: "loaded"; book: Book }
     | { status: "editing"; book: Book; title: string; saving: boolean; message: string }
+    | { status: "confirmingDeletion"; book: Book; deleting: boolean; message: string }
     | { status: "error"; message: string };
 
-export function useBookDetail(onUpdated: (book: Book) => void) {
+export function useBookDetail(
+    onUpdated: (book: Book) => void,
+    onDeleted: (id: number) => void,
+) {
     const [detail, setDetail] = useState<BookDetailState>({ status: "closed" });
     const activeRequest = useRef<AbortController | null>(null);
-    const savingEdit = useRef(false);
+    const mutationInProgress = useRef(false);
 
     useEffect(() => () => activeRequest.current?.abort(), []);
 
     async function showBook(selectedBook: Book) {
-        if (savingEdit.current) return;
+        if (mutationInProgress.current) return;
         activeRequest.current?.abort();
         const controller = new AbortController();
         activeRequest.current = controller;
@@ -51,7 +55,7 @@ export function useBookDetail(onUpdated: (book: Book) => void) {
     }
 
     function closeBook() {
-        if (savingEdit.current) return;
+        if (mutationInProgress.current) return;
         activeRequest.current?.abort();
         activeRequest.current = null;
         setDetail({ status: "closed" });
@@ -75,14 +79,14 @@ export function useBookDetail(onUpdated: (book: Book) => void) {
     }
 
     function cancelEdit() {
-        if (detail.status !== "editing" || savingEdit.current) return;
+        if (detail.status !== "editing" || mutationInProgress.current) return;
         setDetail({ status: "loaded", book: detail.book });
     }
 
     async function saveEdit() {
-        if (detail.status !== "editing" || savingEdit.current) return;
+        if (detail.status !== "editing" || mutationInProgress.current) return;
 
-        savingEdit.current = true;
+        mutationInProgress.current = true;
         setDetail({ ...detail, saving: true, message: "" });
 
         try {
@@ -97,9 +101,49 @@ export function useBookDetail(onUpdated: (book: Book) => void) {
         } catch {
             setDetail({ ...detail, saving: false, message: "本を保存できませんでした。" });
         } finally {
-            savingEdit.current = false;
+            mutationInProgress.current = false;
         }
     }
 
-    return { detail, showBook, closeBook, startEdit, changeTitle, cancelEdit, saveEdit };
+    function startDelete() {
+        if (detail.status !== "loaded") return;
+        setDetail({
+            status: "confirmingDeletion",
+            book: detail.book,
+            deleting: false,
+            message: "",
+        });
+    }
+
+    function cancelDelete() {
+        if (detail.status !== "confirmingDeletion" || mutationInProgress.current) return;
+        setDetail({ status: "loaded", book: detail.book });
+    }
+
+    async function confirmDelete() {
+        if (detail.status !== "confirmingDeletion" || mutationInProgress.current) return;
+
+        mutationInProgress.current = true;
+        setDetail({ ...detail, deleting: true, message: "" });
+
+        try {
+            const result = await deleteBook(detail.book.id);
+            if ("message" in result) {
+                setDetail({ ...detail, deleting: false, message: result.message });
+                return;
+            }
+
+            onDeleted(detail.book.id);
+            setDetail({ status: "closed" });
+        } catch {
+            setDetail({ ...detail, deleting: false, message: "本を削除できませんでした。" });
+        } finally {
+            mutationInProgress.current = false;
+        }
+    }
+
+    return {
+        detail, showBook, closeBook, startEdit, changeTitle, cancelEdit, saveEdit,
+        startDelete, cancelDelete, confirmDelete,
+    };
 }

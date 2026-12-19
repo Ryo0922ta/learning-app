@@ -63,6 +63,21 @@ export async function updateBook(id: number, title: string): Promise<SaveBookRes
     return { book };
 }
 
+export async function deleteBook(id: number): Promise<{ deleted: true } | { message: string }> {
+    const response = await fetch(`/books/${id}`, { method: "DELETE" });
+
+    if (response.status === 400 || response.status === 404) {
+        const fallback = response.status === 400
+            ? "本のIDを確認してください。"
+            : "指定された本が見つかりません。";
+        return { message: await readErrorMessage(response, fallback) };
+    }
+    if (response.status !== 204) {
+        throw new Error(`HTTP ${response.status}`);
+    }
+    return { deleted: true };
+}
+
 async function readErrorMessage(response: Response, fallback: string): Promise<string> {
     const body: unknown = await response.json().catch(() => null);
     if (typeof body === "object" && body !== null &&

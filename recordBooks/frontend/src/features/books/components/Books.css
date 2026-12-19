@@ -82,3 +82,12 @@
 .book-edit-form {
     margin-top: 1rem;
 }
+
+.book-delete-button {
+    color: #fff;
+    background: #a12727;
+}
+
+.book-delete-confirm p {
+    overflow-wrap: anywhere;
+}

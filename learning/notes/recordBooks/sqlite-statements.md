@@ -11,7 +11,7 @@
 | 結果の行を1件 | `.get()` | `SELECT` で本を1冊取得する。更新では `UPDATE ... RETURNING id, title` で更新後の本を受け取り、該当行がなければ `undefined` をもとに `404` を返す |
 | 結果の行をまとめて取得 | `.all()` | `SELECT` で本の一覧を取得する |
 
-更新 API では `UPDATE ... RETURNING id, title` を実装済み。削除 API は今後の実装例。
+更新 API では `UPDATE ... RETURNING id, title`、削除 API では `DELETE FROM books WHERE id = ?` と削除件数を使う処理を実装済み。
 
 ## 実装例
 
@@ -59,7 +59,7 @@ const deleted = db.prepare(
 ).get(1);
 ```
 
-DELETE RETURNING では削除前の行を取得できる。削除 API の実装は今後の演習で扱う。
+DELETE RETURNING では削除前の行を取得できる。現在の削除 API は 204 の空の本文を返すため、削除件数を使って成否を判定する。
 
 [BooksRepository の実装](../../../recordBooks/backend/src/repositories/books.repository.ts) · [Node.js の SQLite API](https://nodejs.org/api/sqlite.html) · [SQLite RETURNING](https://www.sqlite.org/lang_returning.html)
 
@@ -83,3 +83,30 @@ COMMIT;
 InnoDB では更新対象行のロックをトランザクション終了まで保持するため、更新から取得までの間に別のトランザクションが同じ行を先に上書きすることを防げる。実際には同じ接続で実行し、失敗時はロールバックする。Spring Boot と MyBatis でもトランザクション内で UPDATE と SELECT を組み合わせる方法が使える。MySQL・PostgreSQL は公式仕様を確認し、実機での実行は未確認。
 
 [MySQL UPDATE](https://dev.mysql.com/doc/refman/9.7/en/update.html) · [InnoDB のロック](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html) · [PostgreSQL RETURNING](https://www.postgresql.org/docs/current/dml-returning.html)
+
+
+## DELETE 文と削除件数
+
+DELETE は行単位の操作であるため、`DELETE id, title FROM books` のように列名を指定する必要はなく、この構文は SQLite ではエラーになる。
+
+```ts
+delete(id: number): number | undefined {
+    const statement = this.db.prepare(
+        "DELETE FROM books WHERE id = ?",
+    );
+    const result = statement.run(id);
+    if (Number(result.changes) === 0) {
+        return undefined;
+    }
+    return Number(result.changes);
+}
+```
+
+当初は `result === undefined` で削除対象の有無を判断しようとしていた。run() は削除対象がなくても実行情報を返すため、`changes` を見て判定する。戻り値を `void | undefined` にした場合は成功と未登録を呼び出し元で区別できない。現在の実装では削除件数または `undefined` を返す。
+
+| 対象 | result.changes | Repository の戻り値 | HTTP ステータス |
+|---|---|---|---|
+| 登録済み ID | 1 | 1 | 204 |
+| 未登録 ID | 0 | undefined | 404 |
+
+[BooksRepository の実装](../../../recordBooks/backend/src/repositories/books.repository.ts)

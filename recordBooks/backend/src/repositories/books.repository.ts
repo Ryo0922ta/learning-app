@@ -49,11 +49,30 @@ export class BooksRepository {
         return Number(result.lastInsertRowid);
     }
 
-    update(id: number, title: string): any {
+    update(id: number, title: string): Book | undefined {
         const update = this.db.prepare(
             "UPDATE books SET title = ?  WHERE id = ? RETURNING id,title",
         );
         const result = update.get(title, id); //RETRUNING だと get
-        return result;
+        //早期リターン
+        if (result === undefined) {
+            return undefined;
+        }
+        return { id: Number(result.id), title: String(result.title) };
+    }
+
+    delete(id: number): number | undefined {
+        const statement = this.db.prepare(
+            "DELETE FROM books WHERE id = ?",
+        );
+
+        const result = statement.run(id);
+
+        //早期リターン
+        if (Number(result.changes) === 0) {
+            return undefined;
+        }
+
+        return Number(result.changes);
     }
 }

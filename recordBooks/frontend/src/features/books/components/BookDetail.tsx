@@ -7,13 +7,18 @@ interface BookDetailProps {
     onTitleChange: (title: string) => void;
     onCancelEdit: () => void;
     onSaveEdit: () => void;
+    onStartDelete: () => void;
+    onCancelDelete: () => void;
+    onConfirmDelete: () => void;
 }
 
 export function BookDetail({
     detail, onClose, onStartEdit, onTitleChange, onCancelEdit, onSaveEdit,
+    onStartDelete, onCancelDelete, onConfirmDelete,
 }: BookDetailProps) {
     if (detail.status === "closed") return null;
     const saving = detail.status === "editing" && detail.saving;
+    const deleting = detail.status === "confirmingDeletion" && detail.deleting;
     const displayedBook = detail.status === "loaded" || detail.status === "loading"
         ? detail.book
         : undefined;
@@ -25,7 +30,10 @@ export function BookDetail({
                 {displayedBook && (
                     <button type="button" onClick={onStartEdit} disabled={detail.status === "loading"}>編集</button>
                 )}
-                <button type="button" onClick={onClose} disabled={saving}>閉じる</button>
+                {displayedBook && (
+                    <button type="button" onClick={onStartDelete} disabled={detail.status === "loading"}>削除</button>
+                )}
+                <button type="button" onClick={onClose} disabled={saving || deleting}>閉じる</button>
             </div>
             {detail.status === "loading" && detail.showLoading && <p role="status">詳細を読み込み中…</p>}
             {detail.status === "error" && <p role="alert">{detail.message}</p>}
@@ -61,6 +69,18 @@ export function BookDetail({
                     </div>
                     {detail.message && <p id="book-edit-error" role="alert">{detail.message}</p>}
                 </form>
+            )}
+            {detail.status === "confirmingDeletion" && (
+                <div className="book-delete-confirm" role="group" aria-label="削除確認">
+                    <p>「{detail.book.title}」を削除しますか？</p>
+                    <div className="book-actions">
+                        <button className="book-delete-button" type="button" onClick={onConfirmDelete} disabled={deleting}>
+                            {deleting ? "削除中…" : "削除する"}
+                        </button>
+                        <button type="button" onClick={onCancelDelete} disabled={deleting}>キャンセル</button>
+                    </div>
+                    {detail.message && <p role="alert">{detail.message}</p>}
+                </div>
             )}
         </section>
     );

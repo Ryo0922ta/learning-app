@@ -48,7 +48,6 @@ describe("本のAPIテスト", () => {
             test("一覧結果を取得", async () => {
                 const response = await getBook();
                 const body = await response.json();
-
                 expect(response.status, "httpレスポンス200が返る").toBe(200);
                 expect(
                     body,
@@ -105,7 +104,9 @@ describe("本のAPIテスト", () => {
                 expect(
                     body,
                     "負の整数の場合は正の整数を指定してくださいの文言が返る",
-                ).toStrictEqual({ message: "本のIDは正の整数を指定してください" });
+                ).toStrictEqual({
+                    message: "本のIDは正の整数を指定してください",
+                });
             });
             test("正の整数かつ、未登録のIDの場合,未登録のIDであるメッセージが返る", async () => {
                 const response = await getDetailBook(999);
@@ -178,15 +179,20 @@ describe("本のAPIテスト", () => {
                 const response = await patchBook(recordedId, recordedTitle);
                 const updated = await response.json();
                 expect(response.status).toBe(200);
-                
+
                 // 更新前の値と更新後の値の比較
                 expect(beforeResult.title).not.toBe(updated.title);
 
                 // APIが意図したタイトル,idを返しているか
-                expect(await updated).toStrictEqual({id:recordedId,title:recordedTitle});
+                expect(await updated).toStrictEqual({
+                    id: recordedId,
+                    title: recordedTitle,
+                });
 
                 // dbに期待される値が保存されているかどうか
-                expect(await updated).toStrictEqual(repository.select(recordedId));
+                expect(await updated).toStrictEqual(
+                    repository.select(recordedId),
+                );
             });
         });
 
@@ -198,10 +204,10 @@ describe("本のAPIテスト", () => {
                 expect(rusult.message).toBe(
                     "タイトルが空白のみ、文字列以外は登録できません",
                 );
-                expect(repository.select(recordedId)?.title).not.toBe("");//これだけだと空白であることしか検証していない
+                expect(repository.select(recordedId)?.title).not.toBe(""); //これだけだと空白であることしか検証していない
                 expect(repository.select(recordedId)).toStrictEqual({
-                    id :1, 
-                    title:'test book1'
+                    id: 1,
+                    title: "test book1",
                 });
             });
             test("不正なIDを指定している場合、エラー理由と400が返る", async () => {
@@ -223,7 +229,54 @@ describe("本のAPIテスト", () => {
                 const rusult = await response.json();
                 expect(response.status).toBe(404);
                 expect(rusult.message).toBe("未登録のIDです。");
-                
+            });
+        });
+    });
+
+    describe("本の削除 API", () => {
+        function deleteBook(id: string | number) {
+            return route.request(`/books/${id}`, {
+                method: "DELETE",
+            });
+        }
+
+        describe("正常系", () => {
+            test("一件の削除", async () => {
+                const response = await deleteBook(1);
+                expect(response.status, "httpレスポンス204が返る").toBe(204);
+                expect(
+                    response.body,
+                    "取得したレスポンスが空である",
+                ).toStrictEqual(null);
+                expect(repository.select(1)).toBe(undefined)
+                expect(repository.list()).toStrictEqual([
+                    { id: 2, title: "test book2" },
+                    { id: 3, title: "test book3" },
+                ]);
+            });
+        });
+
+        describe("異常系", () => {
+            test("負の整数の場合、正の整数で指定して下さいの文言が返る", async () => {
+                const response = await deleteBook(-1);
+                const body = await response.json();
+
+                expect(response.status, "httpレスポンス400が返る").toBe(400);
+                expect(
+                    body,
+                    "負の整数の場合は正の整数を指定してくださいの文言が返る",
+                ).toStrictEqual({
+                    message: "本のIDは正の整数を指定してください",
+                });
+            });
+            test("正の整数かつ、未登録のIDの場合,未登録のIDであるメッセージが返る", async () => {
+                const response = await deleteBook(999);
+                const body = await response.json();
+
+                expect(response.status, "httpレスポンス404が返る").toBe(404);
+                expect(body, "未登録のIDであるメッセージが返る").toStrictEqual({
+                    message: "未登録のIDです。",
+                });
             });
         });
     });

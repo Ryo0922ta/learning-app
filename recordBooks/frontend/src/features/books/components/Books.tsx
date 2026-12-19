@@ -16,10 +16,14 @@ export function Books() {
         saveError,
         handleSubmit,
         replaceBook,
+        removeBook,
     } = useBooks();
-    const { detail, showBook, closeBook, startEdit, changeTitle, cancelEdit, saveEdit } =
-        useBookDetail(replaceBook);
-    const savingEdit = detail.status === "editing" && detail.saving;
+    const {
+        detail, showBook, closeBook, startEdit, changeTitle, cancelEdit, saveEdit,
+        startDelete, cancelDelete, confirmDelete,
+    } = useBookDetail(replaceBook, removeBook);
+    const mutationPending = (detail.status === "editing" && detail.saving) ||
+        (detail.status === "confirmingDeletion" && detail.deleting);
 
     return (
         <>
@@ -37,7 +41,7 @@ export function Books() {
                 loading={loading}
                 error={error}
                 onSelectBook={showBook}
-                selectionDisabled={savingEdit}
+                selectionDisabled={mutationPending}
             />
             <BookDetail
                 detail={detail}
@@ -46,6 +50,9 @@ export function Books() {
                 onTitleChange={changeTitle}
                 onCancelEdit={cancelEdit}
                 onSaveEdit={saveEdit}
+                onStartDelete={startDelete}
+                onCancelDelete={cancelDelete}
+                onConfirmDelete={confirmDelete}
             />
             </div>
         </>

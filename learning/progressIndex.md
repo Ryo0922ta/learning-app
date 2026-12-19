@@ -11,7 +11,7 @@
 - [Vitest で同期例外を確認する](notes/recordBooks/vitest-exceptions.md)
 - [登録 API の処理の流れ](notes/recordBooks/book-registration-api.md)
 - [詳細取得 API のパスと ID の検証](notes/recordBooks/book-detail-api.md)
-- [HTTP 応答の JSON 解析エラーを調べる](notes/recordBooks/http-response-json.md)
+- [HTTP 応答の JSON・空の本文と 204 の扱い](notes/recordBooks/http-response-json.md)
 - [Vitest の `toBe` と `toEqual` の使い分け](notes/recordBooks/vitest-equality-matchers.md)
 - [Playwright のセレクターとアクセシビリティ上の役割](notes/recordBooks/playwright-locators.md)
 - [単体・結合・画面・システム E2E の分担](notes/recordBooks/test-layer-design.md)
